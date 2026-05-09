@@ -1,0 +1,1385 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MoneyPrinterV2 AI — توليد فيديوهات تلقائية</title>
+    <meta name="description" content="منصة أوتوماتيكية ذكية لتوليد فيديوهات الشورتس على يوتيوب بنصوص عربية">
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800&family=Cairo:wght@600;700&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --primary: #9d4edd;
+            --primary-light: #c77dff;
+            --secondary: #ff006e;
+            --secondary-light: #ff4d94;
+            --accent: #00f5d4;
+            --bg: #08080f;
+            --surface: rgba(255,255,255,0.04);
+            --border: rgba(255,255,255,0.08);
+            --border-active: rgba(157,78,221,0.45);
+            --text: #f0f0ff;
+            --muted: #8888aa;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        html, body {
+            height: 100%;
+            font-family: 'Tajawal', sans-serif;
+            background: var(--bg);
+            background-image:
+                radial-gradient(ellipse at 10% 10%, rgba(157,78,221,0.2) 0%, transparent 55%),
+                radial-gradient(ellipse at 90% 90%, rgba(255,0,110,0.14) 0%, transparent 55%);
+            color: var(--text);
+            overflow-x: hidden;
+        }
+
+        .page {
+            max-width: 860px;
+            margin: 0 auto;
+            padding: 20px 16px 30px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        /* ---- CARD BASE ---- */
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+        }
+
+        /* ---- HEADER ---- */
+        .header {
+            padding: 24px 28px 20px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: -1px; left: 15%; right: 15%;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--primary-light), transparent);
+        }
+
+        .badge-live {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            background: rgba(157,78,221,0.1);
+            border: 1px solid rgba(157,78,221,0.22);
+            border-radius: 50px;
+            padding: 4px 14px;
+            font-size: 0.78rem;
+            color: var(--primary-light);
+            margin-bottom: 12px;
+        }
+
+        .badge-live .dot {
+            width: 6px; height: 6px;
+            background: var(--accent);
+            border-radius: 50%;
+            animation: blink 1.4s ease-in-out infinite;
+        }
+
+        @keyframes blink {
+            0%,100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.3; transform: scale(0.75); }
+        }
+
+        h1 {
+            font-size: 2.4rem;
+            font-weight: 800;
+            background: linear-gradient(130deg, var(--primary-light) 0%, var(--secondary-light) 55%, var(--accent) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            line-height: 1.15;
+            margin-bottom: 6px;
+        }
+
+        .subtitle {
+            color: var(--muted);
+            font-size: 0.97rem;
+            margin-bottom: 14px;
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 5px 16px;
+            border-radius: 50px;
+            font-size: 0.84rem;
+            font-weight: 600;
+            border: 1px solid;
+            transition: all 0.4s;
+        }
+
+        .status-badge.idle { background: rgba(136,136,170,0.08); color: #999; border-color: rgba(136,136,170,0.18); }
+        .status-badge.running {
+            background: rgba(157,78,221,0.14);
+            color: var(--primary-light);
+            border-color: rgba(157,78,221,0.32);
+            animation: gpulse 2s ease-in-out infinite;
+        }
+        .status-badge.done { background: rgba(0,245,212,0.1); color: var(--accent); border-color: rgba(0,245,212,0.28); }
+
+        @keyframes gpulse {
+            0%,100% { box-shadow: 0 0 0 0 rgba(157,78,221,0); }
+            50% { box-shadow: 0 0 18px rgba(157,78,221,0.28); }
+        }
+
+        /* ---- CONTROLS ---- */
+        .controls { padding: 20px 24px; display: flex; flex-direction: column; gap: 14px; }
+
+        .input-label { font-size: 0.82rem; color: var(--muted); margin-bottom: 5px; }
+
+        .topic-input {
+            width: 100%;
+            padding: 12px 16px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: rgba(255,255,255,0.03);
+            color: var(--text);
+            font-family: 'Tajawal', sans-serif;
+            font-size: 0.97rem;
+            outline: none;
+            transition: all 0.3s;
+            direction: rtl;
+        }
+
+        .topic-input:focus {
+            border-color: var(--primary);
+            background: rgba(157,78,221,0.05);
+            box-shadow: 0 0 0 3px rgba(157,78,221,0.1);
+        }
+
+        .topic-input::placeholder { color: var(--muted); }
+
+        .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+
+        /* Toggle */
+        .toggle-wrap { display: flex; align-items: center; gap: 10px; cursor: pointer; user-select: none; }
+        .toggle-wrap span { font-size: 0.9rem; color: var(--muted); }
+
+        .tswitch { position: relative; width: 44px; height: 24px; }
+        .tswitch input { opacity: 0; width: 0; height: 0; }
+        .tslider {
+            position: absolute; inset: 0;
+            background: rgba(255,255,255,0.08);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 24px;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        .tslider::before {
+            content: '';
+            position: absolute;
+            width: 16px; height: 16px;
+            left: 3px; top: 3px;
+            background: #777;
+            border-radius: 50%;
+            transition: 0.3s;
+        }
+        .tswitch input:checked + .tslider {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            border-color: transparent;
+        }
+        .tswitch input:checked + .tslider::before { transform: translateX(20px); background: white; }
+
+        /* Progress */
+        .progress-wrap { display: none; flex-direction: column; gap: 6px; }
+        .progress-wrap.show { display: flex; }
+        .progress-meta { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--muted); }
+        .progress-bg { height: 5px; background: rgba(255,255,255,0.05); border-radius: 5px; overflow: hidden; }
+        .progress-fill {
+            height: 100%; width: 0%;
+            background: linear-gradient(90deg, var(--primary), var(--secondary), var(--accent));
+            border-radius: 5px;
+            transition: width 0.5s ease;
+        }
+
+        /* Button */
+        .btn-go {
+            width: 100%;
+            padding: 14px;
+            border-radius: 12px;
+            border: none;
+            outline: none;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            font-family: 'Tajawal', sans-serif;
+            font-size: 1.1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 5px 22px rgba(157,78,221,0.32);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-go::after {
+            content: '';
+            position: absolute; inset: 0;
+            background: rgba(255,255,255,0);
+            transition: background 0.2s;
+        }
+
+        .btn-go:hover { transform: translateY(-2px); box-shadow: 0 9px 30px rgba(255,0,110,0.38); }
+        .btn-go:active { transform: translateY(1px); }
+
+        .btn-go.generating {
+            pointer-events: none;
+            background: linear-gradient(135deg, #261540, #380f22);
+            box-shadow: 0 0 0 1.5px var(--primary);
+            animation: borderSpin 2s linear infinite;
+        }
+
+        @keyframes borderSpin {
+            0% { box-shadow: 0 0 0 1.5px var(--primary); }
+            50% { box-shadow: 0 0 12px 1.5px var(--secondary); }
+            100% { box-shadow: 0 0 0 1.5px var(--primary); }
+        }
+
+        /* ---- SUBTITLE PANEL ---- */
+        .subtitle-panel { padding: 18px 22px; }
+
+        .panel-heading {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.76rem;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--muted);
+            margin-bottom: 12px;
+        }
+
+        .subtitle-stage {
+            background: rgba(0,0,0,0.4);
+            border: 1px solid rgba(255,255,255,0.05);
+            border-radius: 12px;
+            min-height: 80px;
+            padding: 16px 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+            transition: border-color 0.4s;
+        }
+
+        .subtitle-stage.active { border-color: rgba(157,78,221,0.3); }
+
+        .subtitle-stage::after {
+            content: '';
+            position: absolute;
+            bottom: 0; left: 0; right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--primary), var(--secondary), transparent);
+            opacity: 0;
+            transition: opacity 0.4s;
+        }
+
+        .subtitle-stage.active::after {
+            opacity: 1;
+            animation: lineShimmer 1.8s ease-in-out infinite;
+        }
+
+        @keyframes lineShimmer { 0%,100% { opacity: 0.25; } 50% { opacity: 1; } }
+
+        #subText {
+            font-family: 'Cairo', 'Tajawal', sans-serif;
+            font-size: 1.55rem;
+            font-weight: 700;
+            text-align: center;
+            direction: rtl;
+            line-height: 1.5;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 7px;
+            justify-content: center;
+        }
+
+        .word {
+            display: inline-block;
+            opacity: 0;
+            transform: translateY(8px);
+            animation: wPop 0.35s ease forwards;
+        }
+
+        .word.hi { color: var(--accent); text-shadow: 0 0 16px rgba(0,245,212,0.5); }
+
+        @keyframes wPop { to { opacity: 1; transform: translateY(0); } }
+
+        .sub-empty { color: var(--muted); font-size: 0.92rem; font-style: italic; }
+
+        /* Wave */
+        .wave {
+            display: flex; align-items: center; gap: 4px;
+            justify-content: center;
+            margin-top: 12px;
+        }
+
+        .wbar {
+            width: 3px;
+            border-radius: 3px;
+            background: linear-gradient(to top, var(--primary), var(--secondary));
+            opacity: 0.15;
+            transition: opacity 0.3s;
+        }
+
+        .wbar:nth-child(1) { height: 14px; }
+        .wbar:nth-child(2) { height: 24px; }
+        .wbar:nth-child(3) { height: 18px; }
+        .wbar:nth-child(4) { height: 32px; }
+        .wbar:nth-child(5) { height: 22px; }
+        .wbar:nth-child(6) { height: 28px; }
+        .wbar:nth-child(7) { height: 16px; }
+        .wbar:nth-child(8) { height: 24px; }
+        .wbar:nth-child(9) { height: 12px; }
+
+        .wbar.on { opacity: 1; animation: waveDance 0.55s ease-in-out infinite alternate; }
+        .wbar:nth-child(1).on { animation-delay: 0s; }
+        .wbar:nth-child(2).on { animation-delay: 0.1s; }
+        .wbar:nth-child(3).on { animation-delay: 0.05s; }
+        .wbar:nth-child(4).on { animation-delay: 0.15s; }
+        .wbar:nth-child(5).on { animation-delay: 0.08s; }
+        .wbar:nth-child(6).on { animation-delay: 0.12s; }
+        .wbar:nth-child(7).on { animation-delay: 0.03s; }
+        .wbar:nth-child(8).on { animation-delay: 0.09s; }
+        .wbar:nth-child(9).on { animation-delay: 0s; }
+
+        @keyframes waveDance { from { transform: scaleY(0.35); } to { transform: scaleY(1.2); } }
+
+        /* ---- STATS ---- */
+        .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+
+        .scard {
+            padding: 14px 12px;
+            text-align: center;
+            border-radius: 12px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            transition: all 0.3s;
+        }
+
+        .scard:hover { border-color: var(--border-active); transform: translateY(-2px); }
+
+        .sval {
+            font-size: 1.65rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--primary-light), var(--secondary-light));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .slabel { font-size: 0.76rem; color: var(--muted); margin-top: 3px; }
+
+        /* ---- TERMINAL ---- */
+        .terminal-card { border-radius: 16px; overflow: hidden; border: 1px solid var(--border); }
+
+        .tbar {
+            display: flex; align-items: center; gap: 7px;
+            background: rgba(0,0,0,0.4);
+            padding: 10px 16px;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .tdot { width: 11px; height: 11px; border-radius: 50%; }
+        .tdot.r { background: #ff5f57; }
+        .tdot.y { background: #ffbd2e; }
+        .tdot.g { background: #28c840; }
+
+        .ttitle {
+            margin: 0 auto;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.74rem;
+            color: var(--muted);
+        }
+
+        /* Terminal action buttons */
+        .tbar-actions { display: flex; gap: 6px; align-items: center; margin-right: 2px; }
+
+        .btn-track {
+            display: inline-flex; align-items: center; gap: 5px;
+            padding: 4px 10px;
+            border-radius: 20px;
+            border: 1px solid rgba(0,245,212,0.35);
+            background: rgba(0,245,212,0.08);
+            color: var(--accent);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.68rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.25s;
+            white-space: nowrap;
+            letter-spacing: 0.3px;
+        }
+        .btn-track:hover {
+            background: rgba(0,245,212,0.18);
+            border-color: var(--accent);
+            box-shadow: 0 0 10px rgba(0,245,212,0.2);
+        }
+        .btn-track.tracking {
+            background: rgba(157,78,221,0.18);
+            border-color: rgba(157,78,221,0.5);
+            color: var(--primary-light);
+            animation: trackPulse 1.8s ease-in-out infinite;
+        }
+        @keyframes trackPulse {
+            0%,100% { box-shadow: 0 0 0 0 rgba(157,78,221,0); }
+            50% { box-shadow: 0 0 10px rgba(157,78,221,0.35); }
+        }
+
+        .btn-clear-log {
+            display: inline-flex; align-items: center; gap: 4px;
+            padding: 4px 8px;
+            border-radius: 20px;
+            border: 1px solid rgba(255,255,255,0.08);
+            background: transparent;
+            color: var(--muted);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.68rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-clear-log:hover {
+            border-color: rgba(239,71,111,0.4);
+            color: #ef476f;
+            background: rgba(239,71,111,0.07);
+        }
+
+        /* Tracking indicator dot in terminal title */
+        .live-dot {
+            display: none;
+            width: 7px; height: 7px;
+            background: var(--accent);
+            border-radius: 50%;
+            animation: blink 1.2s ease-in-out infinite;
+            margin-left: 4px;
+        }
+        .live-dot.show { display: inline-block; }
+
+        .tbody {
+            background: rgba(0,0,0,0.55);
+            padding: 16px 18px;
+            height: 320px;
+            overflow-y: auto;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            line-height: 1.7;
+            color: #6fff6f;
+            scroll-behavior: smooth;
+        }
+
+        .tbody::-webkit-scrollbar { width: 5px; }
+        .tbody::-webkit-scrollbar-track { background: transparent; }
+        .tbody::-webkit-scrollbar-thumb { background: var(--primary); border-radius: 4px; }
+
+        .log { margin-bottom: 2px; word-wrap: break-word; direction: ltr; text-align: left; opacity: 0; animation: logIn 0.2s ease forwards; }
+        .log.e { color: #ef476f; }
+        .log.w { color: #ffd166; }
+        .log.i { color: #06d6a0; }
+        .log.s { color: #8ecae6; font-style: italic; }
+
+        @keyframes logIn { from { opacity: 0; transform: translateX(-4px); } to { opacity: 1; transform: translateX(0); } }
+
+        @media (max-width: 540px) {
+            h1 { font-size: 1.8rem; }
+            .stats { grid-template-columns: 1fr 1fr; }
+            #subText { font-size: 1.2rem; }
+        }
+
+        /* ---- AUTOMATION DASHBOARD ---- */
+        .dash-card { padding: 20px 24px; }
+
+        .dash-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 16px;
+            font-size: 0.82rem;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--muted);
+        }
+
+        .dash-title .icon { font-size: 1rem; }
+
+        .dash-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        @media (max-width: 540px) { .dash-grid { grid-template-columns: 1fr; } }
+
+        .dash-box {
+            background: rgba(0,0,0,0.3);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 14px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .dash-box-label { font-size: 0.74rem; color: var(--muted); }
+
+        .dash-box-val {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--text);
+        }
+
+        .dash-box-val.ok { color: var(--accent); }
+        .dash-box-val.err { color: #ef476f; }
+        .dash-box-val.warn { color: #ffd166; }
+        .dash-box-val.run {
+            color: var(--primary-light);
+            animation: pulse-text 1.4s ease-in-out infinite;
+        }
+        @keyframes pulse-text { 0%,100%{opacity:1} 50%{opacity:0.5} }
+
+        /* Status pill */
+        .sch-pill {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 3px 12px;
+            border-radius: 50px;
+            font-size: 0.78rem;
+            font-weight: 600;
+        }
+        .sch-pill.active { background: rgba(0,245,212,0.1); color: var(--accent); border: 1px solid rgba(0,245,212,0.25); }
+        .sch-pill.running { background: rgba(157,78,221,0.15); color: var(--primary-light); border: 1px solid rgba(157,78,221,0.3); animation: gpulse 2s ease-in-out infinite; }
+        .sch-pill.inactive { background: rgba(136,136,170,0.08); color: #777; border: 1px solid rgba(136,136,170,0.18); }
+
+        /* History table */
+        .hist-wrap {
+            background: rgba(0,0,0,0.35);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        .hist-head {
+            display: grid;
+            grid-template-columns: 1fr 75px 65px 44px;
+            padding: 8px 14px;
+            font-size: 0.7rem;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            border-bottom: 1px solid var(--border);
+            background: rgba(0,0,0,0.2);
+        }
+
+        .hist-body {
+            max-height: 180px;
+            overflow-y: auto;
+        }
+        .hist-body::-webkit-scrollbar { width: 4px; }
+        .hist-body::-webkit-scrollbar-thumb { background: var(--primary); border-radius: 4px; }
+
+        .hist-row {
+            display: grid;
+            grid-template-columns: 1fr 75px 65px 44px;
+            padding: 8px 14px;
+            font-size: 0.82rem;
+            border-bottom: 1px solid rgba(255,255,255,0.03);
+            transition: background 0.2s;
+            align-items: center;
+        }
+        .hist-row:last-child { border-bottom: none; }
+        .hist-row:hover { background: rgba(255,255,255,0.03); }
+
+        .hist-time { color: var(--muted); font-size: 0.75rem; font-family: 'JetBrains Mono', monospace; }
+        .hist-type.auto { color: var(--primary-light); }
+        .hist-type.manual { color: #ffd166; }
+
+        .hist-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 20px;
+            font-size: 0.7rem;
+            font-weight: 700;
+        }
+        .hist-badge.success { background: rgba(0,245,212,0.12); color: var(--accent); }
+        .hist-badge.error { background: rgba(239,71,111,0.12); color: #ef476f; }
+        .hist-badge.running { background: rgba(157,78,221,0.12); color: var(--primary-light); animation: gpulse 2s ease-in-out infinite; }
+
+        .hist-empty { padding: 20px; text-align: center; color: var(--muted); font-size: 0.85rem; }
+
+        .hist-btn-link {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 26px; height: 26px;
+            border-radius: 6px;
+            background: rgba(255,0,110,0.15);
+            color: #ff4d94;
+            text-decoration: none;
+            font-size: 0.85rem;
+            transition: all 0.2s;
+        }
+        .hist-btn-link:hover {
+            background: #ff006e;
+            color: white;
+            transform: scale(1.1);
+        }
+
+        .sched-times {
+            display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px;
+        }
+        .sched-chip {
+            background: rgba(157,78,221,0.1);
+            border: 1px solid rgba(157,78,221,0.2);
+            border-radius: 20px;
+            padding: 3px 10px;
+            font-size: 0.78rem;
+            color: var(--primary-light);
+            font-family: 'JetBrains Mono', monospace;
+        }
+        .sched-chip.next {
+            background: rgba(0,245,212,0.12);
+            border-color: rgba(0,245,212,0.3);
+            color: var(--accent);
+            font-weight: 700;
+        }
+
+        /* Edit schedule btn */
+        .btn-edit-sched {
+            background: rgba(157,78,221,0.12);
+            border: 1px solid rgba(157,78,221,0.3);
+            border-radius: 20px;
+            color: var(--primary-light);
+            font-size: 0.78rem;
+            padding: 3px 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-right: 8px;
+        }
+        .btn-edit-sched:hover { background: rgba(157,78,221,0.25); }
+
+        /* Modal */
+        .modal-overlay {
+            display: none;
+            position: fixed; inset: 0;
+            background: rgba(0,0,0,0.75);
+            backdrop-filter: blur(4px);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-overlay.open { display: flex; }
+        .modal-box {
+            background: #14141f;
+            border: 1px solid var(--border-active);
+            border-radius: 20px;
+            padding: 28px 24px;
+            width: min(95vw, 420px);
+            box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+            animation: modalPop 0.25s ease;
+        }
+        @keyframes modalPop { from { opacity:0; transform: scale(0.92); } to { opacity:1; transform: scale(1); } }
+        .modal-title { font-size: 1.1rem; font-weight: 700; margin-bottom: 18px; }
+        .modal-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; min-height: 40px; }
+        .modal-chip {
+            display: inline-flex; align-items: center; gap: 6px;
+            background: rgba(157,78,221,0.12);
+            border: 1px solid rgba(157,78,221,0.3);
+            border-radius: 20px;
+            padding: 4px 12px;
+            font-size: 0.85rem;
+            color: var(--primary-light);
+            font-family: 'JetBrains Mono', monospace;
+        }
+        .chip-del {
+            cursor: pointer; color: #ef476f;
+            font-size: 1rem; line-height: 1;
+            transition: transform 0.15s;
+        }
+        .chip-del:hover { transform: scale(1.3); }
+        .modal-add-row { display: flex; gap: 8px; margin-bottom: 18px; }
+        .modal-time-input {
+            flex: 1; padding: 8px 12px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: rgba(255,255,255,0.04);
+            color: var(--text);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.95rem;
+            outline: none;
+        }
+        .modal-time-input:focus { border-color: var(--primary); }
+        .btn-modal-add {
+            padding: 8px 16px;
+            border-radius: 10px;
+            border: none;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white; font-weight: 700; cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-modal-add:hover { opacity: 0.85; }
+        .modal-actions { display: flex; gap: 10px; }
+        .btn-modal-save {
+            flex: 1; padding: 11px;
+            border-radius: 12px; border: none;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white; font-weight: 700; cursor: pointer;
+            font-family: 'Tajawal', sans-serif; font-size: 0.97rem;
+            transition: all 0.2s;
+        }
+        .btn-modal-save:hover { opacity: 0.85; }
+        .btn-modal-cancel {
+            padding: 11px 18px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            background: transparent;
+            color: var(--muted); cursor: pointer;
+            font-family: 'Tajawal', sans-serif; font-size: 0.97rem;
+            transition: all 0.2s;
+        }
+        .btn-modal-cancel:hover { border-color: var(--primary-light); color: var(--text); }
+
+        /* Watch video button */
+        .btn-watch {
+            display: none;
+            width: 100%;
+            padding: 13px;
+            border-radius: 12px;
+            border: none;
+            outline: none;
+            background: linear-gradient(135deg, #ff0000, #cc0000);
+            color: white;
+            font-family: 'Tajawal', sans-serif;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 20px rgba(255,0,0,0.3);
+            text-decoration: none;
+            text-align: center;
+            margin-top: 6px;
+        }
+        .btn-watch.show { display: block; }
+        .btn-watch:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(255,0,0,0.45); }
+    </style>
+</head>
+
+<body>
+<div class="page">
+
+    <!-- HEADER -->
+    <div class="card header">
+        <div class="badge-live"><span class="dot"></span> نظام الذكاء الاصطناعي — يعمل</div>
+        <h1>MoneyPrinterV2 AI</h1>
+        <p class="subtitle">منصة أوتوماتيكية ذكية لتوليد فيديوهات الشورتس على يوتيوب</p>
+        <div id="statusBadge" class="status-badge idle">⚪ حالة النظام: جاهز</div>
+    </div>
+
+    <!-- AUTOMATION DASHBOARD -->
+    <div class="card dash-card" id="autoDash">
+        <div class="dash-title"><span class="icon">🤖</span> لوحة التحكم التلقائية — حالة السكريبت</div>
+
+        <div class="dash-grid">
+            <div class="dash-box">
+                <div class="dash-box-label">حالة المجدول</div>
+                <div class="dash-box-val" id="dStatus">جاري التحميل...</div>
+            </div>
+            <div class="dash-box">
+                <div class="dash-box-label">آخر تشغيل</div>
+                <div class="dash-box-val" id="dLastRun">—</div>
+            </div>
+            <div class="dash-box">
+                <div class="dash-box-label">الموعد القادم</div>
+                <div class="dash-box-val ok" id="dNextRun">—</div>
+            </div>
+            <div class="dash-box">
+                <div class="dash-box-label">إجمالي الفيديوهات</div>
+                <div class="dash-box-val" id="dTotal">— <span style="font-size:0.7rem;color:var(--muted)" id="dTotalSub"></span></div>
+            </div>
+        </div>
+
+        <div style="font-size:0.74rem;color:var(--muted);margin-bottom:6px;display:flex;align-items:center;gap:8px;">
+            <span>⏰ مواعيد النشر اليومية التلقائية</span>
+            <button class="btn-edit-sched" onclick="openSchedModal()">✏️ تعديل</button>
+        </div>
+        <div class="sched-times" id="dSchedTimes"></div>
+
+        <div style="font-size:0.74rem;color:var(--muted);margin: 14px 0 8px;display:flex;justify-content:space-between;align-items:center;">
+            <span>📋 آخر العمليات</span>
+            <a href="/logs_view" target="_blank" style="color:var(--primary-light);text-decoration:none;font-size:0.65rem;border:1px solid rgba(157,78,221,0.2);padding:2px 6px;border-radius:4px;">👁️ عرض السجلات الكاملة</a>
+        </div>
+        <div class="hist-wrap">
+            <div class="hist-head">
+                <span>الوقت</span>
+                <span>النوع</span>
+                <span>الحالة</span>
+                <span>رابط</span>
+            </div>
+            <div class="hist-body" id="dHistory">
+                <div class="hist-empty">جاري تحميل السجلات...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- CONTROLS -->
+    <div class="card controls">
+        <div>
+            <div class="input-label">📝 الموضوع أو رابط مقال</div>
+            <input id="topicInput" type="text" class="topic-input"
+                   placeholder="مثلاً: حقائق الفضاء أو https://news.com/article..."/>
+        </div>
+
+        <div class="row">
+            <label class="toggle-wrap" for="infiniteMode">
+                <label class="tswitch"><input type="checkbox" id="infiniteMode"><span class="tslider"></span></label>
+                <span>وضع تلقائي مستمر 🔄</span>
+            </label>
+            <label class="toggle-wrap" for="subPrev">
+                <label class="tswitch"><input type="checkbox" id="subPrev" checked><span class="tslider"></span></label>
+                <span>معاينة النص 🎙️</span>
+            </label>
+        </div>
+
+        <div class="progress-wrap" id="prog">
+            <div class="progress-meta"><span id="pStep">جاري التهيئة...</span><span id="pPct">0%</span></div>
+            <div class="progress-bg"><div class="progress-fill" id="pFill"></div></div>
+        </div>
+
+        <button id="startBtn" class="btn-go" onclick="startGen()">🚀 بدء التوليد التلقائي</button>
+        <a id="watchBtn" class="btn-watch" href="https://youtube.com/@HamzaaPro" target="_blank">▶ مشاهدة الفيديو الأخير على يوتيوب</a>
+    </div>
+
+    <!-- TOPIC PANEL -->
+    <div class="card subtitle-panel" style="margin-bottom: 16px;">
+        <div class="panel-heading">📝 الموضوع الحالي (طوبيك الفيديو)</div>
+        <div class="subtitle-stage" style="min-height: 60px; justify-content: center;">
+            <div id="topicText" style="font-family: 'Cairo', 'Tajawal', sans-serif; font-size: 1.2rem; font-weight: 700; text-align: center; direction: rtl; color: var(--accent);"><span class="sub-empty">في انتظار توليد الموضوع...</span></div>
+        </div>
+    </div>
+
+    <!-- SUBTITLE PANEL -->
+    <div class="card subtitle-panel">
+        <div class="panel-heading">💬 النص المتزامن مع الصوت</div>
+        <div class="subtitle-stage" id="stage">
+            <div id="subText"><span class="sub-empty">سيظهر النص هنا عند بدء التوليد...</span></div>
+        </div>
+        <div class="wave" id="wave">
+            <div class="wbar"></div><div class="wbar"></div><div class="wbar"></div>
+            <div class="wbar"></div><div class="wbar"></div><div class="wbar"></div>
+            <div class="wbar"></div><div class="wbar"></div><div class="wbar"></div>
+        </div>
+    </div>
+
+    <!-- STATS -->
+    <div class="stats">
+        <div class="scard"><div class="sval" id="sVids">0</div><div class="slabel">فيديوهات</div></div>
+        <div class="scard"><div class="sval" id="sWords">0</div><div class="slabel">كلمات</div></div>
+        <div class="scard"><div class="sval" id="sTime">—</div><div class="slabel">الوقت</div></div>
+    </div>
+
+    <!-- TERMINAL -->
+    <div class="terminal-card">
+        <div class="tbar">
+            <div class="tdot r"></div><div class="tdot y"></div><div class="tdot g"></div>
+            <div class="ttitle">MoneyPrinterV2 — Console <span class="live-dot" id="liveDot"></span></div>
+            <div class="tbar-actions">
+                <button class="btn-track" id="trackBtn" onclick="toggleTracking()" title="متابعة سجلات العملية الجارية">
+                    📡 متابعة العملية
+                </button>
+                <button class="btn-clear-log" onclick="clearTerminal()" title="مسح وحدة التحكم">
+                    🗑 مسح
+                </button>
+            </div>
+        </div>
+        <div class="tbody" id="terminal">
+            <div class="log s">$ النظام جاهز لتلقي أوامر الإنشاء...</div>
+            <div class="log s">$ اضغط على "📡 متابعة العملية" لمشاهدة السجلات الحية...</div>
+        </div>
+    </div>
+
+</div>
+
+<!-- SCHEDULE MODAL -->
+<div class="modal-overlay" id="schedModal">
+    <div class="modal-box">
+        <div class="modal-title">⏰ إدارة مواعيد النشر التلقائي</div>
+        <div class="modal-chips" id="modalChips"></div>
+        <div class="modal-add-row">
+            <input type="time" id="newTimeInput" class="modal-time-input" placeholder="HH:MM" />
+            <button class="btn-modal-add" onclick="addSchedTime()">➕ إضافة</button>
+        </div>
+        <div class="modal-actions">
+            <button class="btn-modal-save" onclick="saveSchedule()">✅ حفظ التغييرات</button>
+            <button class="btn-modal-cancel" onclick="closeSchedModal()">× إلغاء</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ---- DASHBOARD ----
+    let modalTimes = [];
+
+    async function openSchedModal() {
+        try {
+            const res = await fetch('/schedule');
+            const d = await res.json();
+            modalTimes = d.scheduled_times || [];
+            renderModalChips();
+            document.getElementById('schedModal').classList.add('open');
+        } catch(e) {
+            alert('فشل تحميل المواعيد');
+        }
+    }
+
+    function closeSchedModal() {
+        document.getElementById('schedModal').classList.remove('open');
+    }
+
+    function renderModalChips() {
+        const wrap = document.getElementById('modalChips');
+        wrap.innerHTML = '';
+        modalTimes.sort().forEach((t, idx) => {
+            const chip = document.createElement('div');
+            chip.className = 'modal-chip';
+            chip.innerHTML = `<span>${t}</span><span class="chip-del" onclick="removeSchedTime(${idx})">×</span>`;
+            wrap.appendChild(chip);
+        });
+    }
+
+    function addSchedTime() {
+        const val = document.getElementById('newTimeInput').value;
+        if (val && !modalTimes.includes(val)) {
+            modalTimes.push(val);
+            renderModalChips();
+        }
+    }
+
+    function removeSchedTime(idx) {
+        modalTimes.splice(idx, 1);
+        renderModalChips();
+    }
+
+    async function saveSchedule() {
+        try {
+            const res = await fetch('/schedule', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ times: modalTimes })
+            });
+            if (res.ok) {
+                closeSchedModal();
+                refreshDashboard();
+                log('$ تم تحديث مواعيد النشر بنجاح ✅');
+            } else {
+                const d = await res.json();
+                alert(d.error || 'فشل الحفظ');
+            }
+        } catch(e) {
+            alert('خطأ في الاتصال بالخادم');
+        }
+    }
+
+    async function refreshDashboard() {
+        try {
+            const res = await fetch('/status');
+            const d = await res.json();
+
+            // Status pill
+            const statusEl = document.getElementById('dStatus');
+            if (d.is_scheduler_running) {
+                statusEl.innerHTML = '<span class="sch-pill running">🟣 المجدول يعمل الآن</span>';
+            } else if (d.last_run_status === 'success') {
+                statusEl.innerHTML = '<span class="sch-pill active">✅ يعمل — آخر نشر ناجح</span>';
+            } else if (d.last_run_status === 'error') {
+                statusEl.innerHTML = '<span class="sch-pill inactive">❌ آخر نشر فشل</span>';
+            } else {
+                statusEl.innerHTML = '<span class="sch-pill active">🟢 المجدول نشط</span>';
+            }
+
+            // Auto-attach to manual task if running and we are not
+            if (d.is_manual_running && !pollingIv) {
+                console.log("Auto-attaching to running task:", d.manual_topic);
+                startUIProcessing(d.manual_topic, d.manual_start_time);
+                attachToLogs();
+            }
+
+            // Auto-attach to scheduler task if running
+            if (d.is_scheduler_running && !pollingIv) {
+                console.log("Auto-attaching to scheduler task...");
+                attachToLogs();
+            }
+
+            // Last run
+            const lastEl = document.getElementById('dLastRun');
+            if (d.last_run_time) {
+                const cls = d.last_run_status === 'success' ? 'ok' : (d.last_run_status === 'error' ? 'err' : '');
+                lastEl.className = 'dash-box-val ' + cls;
+                lastEl.textContent = d.last_run_time;
+            } else {
+                lastEl.textContent = 'لم يعمل بعد';
+            }
+
+            // Next run
+            document.getElementById('dNextRun').textContent = d.next_run || '—';
+
+            // Total videos
+            document.getElementById('dTotal').innerHTML = d.total_videos +
+                ' <span style="font-size:0.7rem;color:var(--muted)">(' + d.total_auto + ' تلقائي / ' + d.total_manual + ' يدوي)</span>';
+
+            // Scheduled times
+            const schedEl = document.getElementById('dSchedTimes');
+            schedEl.innerHTML = '';
+            const nextRaw = d.next_run ? d.next_run.split(' ')[0] : '';
+            (d.scheduled_times || []).forEach(t => {
+                const chip = document.createElement('span');
+                chip.className = 'sched-chip' + (t === nextRaw ? ' next' : '');
+                chip.textContent = t + (t === nextRaw ? ' ⬅ القادم' : '');
+                schedEl.appendChild(chip);
+            });
+
+            // History
+            const histEl = document.getElementById('dHistory');
+            if (!d.history || d.history.length === 0) {
+                histEl.innerHTML = '<div class="hist-empty">لا توجد عمليات مسجلة بعد.</div>';
+            } else {
+                histEl.innerHTML = '';
+                d.history.forEach(entry => {
+                    const row = document.createElement('div');
+                    row.className = 'hist-row';
+
+                    const timeSpan = document.createElement('span');
+                    timeSpan.className = 'hist-time';
+                    timeSpan.textContent = entry.time || '—';
+
+                    const typeSpan = document.createElement('span');
+                    typeSpan.className = 'hist-type ' + (entry.type || 'auto');
+                    typeSpan.textContent = entry.type === 'manual' ? '👆 يدوي' : '🤖 تلقائي';
+
+                    const badgeSpan = document.createElement('span');
+                    const st = entry.status || 'running';
+                    badgeSpan.className = 'hist-badge ' + st;
+                    badgeSpan.textContent = st === 'success' ? '✅ نجح' : (st === 'error' ? '❌ فشل' : '⏳ يعمل');
+
+                    const linkSpan = document.createElement('span');
+                    if (entry.url) {
+                        const a = document.createElement('a');
+                        a.href = entry.url;
+                        a.target = '_blank';
+                        a.className = 'hist-btn-link';
+                        a.title = 'مشاهدة الفيديو';
+                        a.textContent = '▶';
+                        linkSpan.appendChild(a);
+                    }
+
+                    row.appendChild(timeSpan);
+                    row.appendChild(typeSpan);
+                    row.appendChild(badgeSpan);
+                    row.appendChild(linkSpan);
+                    histEl.appendChild(row);
+                });
+            }
+        } catch(e) {
+            console.warn('Dashboard fetch error:', e);
+        }
+    }
+
+    // Load immediately and refresh every 10s (faster for re-attachment)
+    refreshDashboard();
+    setInterval(refreshDashboard, 10000);
+
+    // ---- MAIN ----
+    const terminal = document.getElementById('terminal');
+    const startBtn = document.getElementById('startBtn');
+    const badge = document.getElementById('statusBadge');
+    const stage = document.getElementById('stage');
+    const subText = document.getElementById('subText');
+    const wave = document.getElementById('wave');
+    const bars = wave.querySelectorAll('.wbar');
+    const prog = document.getElementById('prog');
+    const pFill = document.getElementById('pFill');
+    const pStep = document.getElementById('pStep');
+    const pPct = document.getElementById('pPct');
+
+    let pollingIv = null, t0 = null, timerIv = null;
+    // Persist video count in localStorage
+    let vidCount = parseInt(localStorage.getItem('mpv2_vidCount') || '0');
+    let wordCount = parseInt(localStorage.getItem('mpv2_wordCount') || '0');
+    document.getElementById('sVids').textContent = vidCount;
+    document.getElementById('sWords').textContent = wordCount.toLocaleString('ar-EG');
+    let subTimer = null, wordIv = null;
+
+    // ---- Arabic subtitle detection ----
+    const MARKERS = ['📝 النص:', '🎬 نص:', 'Script:', 'script:', 'السكريبت:', 'النص العربي:'];
+
+    function tryArabic(line) {
+        for (const m of MARKERS) {
+            if (line.includes(m)) return line.split(m).pop().trim();
+        }
+        const ratio = (line.match(/[\u0600-\u06FF]/g) || []).length / Math.max(line.length, 1);
+        if (ratio > 0.48 && line.trim().length > 20) return line.trim();
+        return null;
+    }
+
+    function showSubtitle(text) {
+        if (!document.getElementById('subPrev').checked) return;
+        clearTimeout(subTimer); clearInterval(wordIv);
+
+        const words = text.split(/\s+/).filter(Boolean);
+        if (!words.length) return;
+
+        wordCount += words.length;
+        document.getElementById('sWords').textContent = wordCount.toLocaleString('ar-EG');
+        localStorage.setItem('mpv2_wordCount', wordCount);
+
+        stage.classList.add('active');
+        subText.innerHTML = '';
+        bars.forEach(b => b.classList.add('on'));
+
+        let i = 0;
+        const delay = Math.min(580, Math.max(240, 2800 / words.length));
+
+        (function next() {
+            if (i >= words.length) {
+                subTimer = setTimeout(() => {
+                    stage.classList.remove('active');
+                    bars.forEach(b => b.classList.remove('on'));
+                }, 3200);
+                return;
+            }
+            const s = document.createElement('span');
+            s.className = 'word' + (i === Math.floor(words.length / 2) ? ' hi' : '');
+            s.textContent = words[i++];
+            subText.appendChild(s);
+            wordIv = setTimeout(next, delay);
+        })();
+    }
+
+    // ---- Progress stages ----
+    const STAGES = [
+        { kw: ['نص','script','توليد','generating'],   lbl: 'توليد النص...', pct: 15 },
+        { kw: ['صوت','tts','audio','speech'],          lbl: 'توليد الصوت...', pct: 35 },
+        { kw: ['صور','image','pixabay','بيكساباي'],    lbl: 'جلب الصور...', pct: 55 },
+        { kw: ['فيديو','video','render','moviepy'],    lbl: 'تجميع الفيديو...', pct: 75 },
+        { kw: ['رفع','upload','youtube','publish'],    lbl: 'رفع الفيديو...', pct: 90 },
+        { kw: ['اكتمل','success','completed','✅'],    lbl: 'اكتملت! 🎉', pct: 100 },
+    ];
+
+    function updateProg(msg) {
+        const lm = msg.toLowerCase();
+        for (const st of STAGES) {
+            if (st.kw.some(k => lm.includes(k))) {
+                pFill.style.width = st.pct + '%';
+                pStep.textContent = st.lbl;
+                pPct.textContent = st.pct + '%';
+                break;
+            }
+        }
+    }
+
+    // ---- Log ----
+    function log(msg, cls = '') {
+        const el = document.createElement('div');
+        el.className = 'log';
+        const lm = msg.toLowerCase();
+        if (lm.includes('error')||lm.includes('failed')||msg.includes('❌')) el.classList.add('e');
+        else if (lm.includes('warn')||msg.includes('⚠️')) el.classList.add('w');
+        else if (lm.includes('success')||msg.includes('✅')) el.classList.add('i');
+        else if (msg.startsWith('$')||msg.startsWith('[')) el.classList.add('s');
+        if (cls) el.classList.add(cls);
+        el.textContent = msg;
+        terminal.appendChild(el);
+        terminal.scrollTop = terminal.scrollHeight;
+
+        const ar = tryArabic(msg);
+        if (ar) showSubtitle(ar);
+        updateProg(msg);
+        
+        // Topic Detector
+        if (msg.includes('Topic Generated:')) {
+            const topicMatch = msg.split('Topic Generated:')[1];
+            if (topicMatch && topicMatch.trim()) {
+                document.getElementById('topicText').innerHTML = topicMatch.replace(']}', '').trim();
+                document.getElementById('topicText').style.textShadow = '0 0 10px rgba(0,245,212,0.3)';
+            }
+        }
+    }
+
+    function tick() {
+        if (!t0) return;
+        const e = Math.floor((Date.now() - t0) / 1000);
+        const m = String(Math.floor(e/60)).padStart(2,'0');
+        const s = String(e%60).padStart(2,'0');
+        document.getElementById('sTime').textContent = m+':'+s;
+    }
+
+    function startUIProcessing(topic, startTime = null) {
+        startBtn.classList.add('generating');
+        startBtn.textContent = '⏳ جاري الإنشاء... الرجاء الانتظار';
+        badge.className = 'status-badge running';
+        badge.textContent = '🟣 يعمل الآن';
+        subText.innerHTML = '<span class="sub-empty">جاري التحميل...</span>';
+        prog.classList.add('show');
+        pFill.style.width = '5%';
+        pStep.textContent = 'جاري المعالجة...';
+        pPct.textContent = '5%';
+
+        if (startTime) {
+            t0 = new Date(startTime).getTime();
+        } else {
+            t0 = Date.now();
+        }
+        if (timerIv) clearInterval(timerIv);
+        timerIv = setInterval(tick, 1000);
+    }
+
+    async function startGen() {
+        if (pollingIv) return;
+        const topic = document.getElementById('topicInput').value;
+
+        terminal.innerHTML = '';
+        log('$ جاري إرسال طلب الإنشاء...');
+        
+        try {
+            const res = await fetch(`/generate?topic=${encodeURIComponent(topic)}`);
+            const d = await res.json();
+            if (d.ok) {
+                startUIProcessing(topic);
+                attachToLogs();
+            } else {
+                alert(d.error || 'فشل البدء');
+            }
+        } catch(e) {
+            log('[!] خطأ في الاتصال بالخادم: ' + e);
+        }
+    }
+
+    let lastLogs = [];
+    let manualTracking = false; // true when user explicitly clicked Track button
+
+    // ---- Set tracking UI state ----
+    function setTrackingUI(isOn) {
+        const btn = document.getElementById('trackBtn');
+        const dot = document.getElementById('liveDot');
+        if (isOn) {
+            btn.classList.add('tracking');
+            btn.innerHTML = '⏹ إيقاف المتابعة';
+            dot.classList.add('show');
+        } else {
+            btn.classList.remove('tracking');
+            btn.innerHTML = '📡 متابعة العملية';
+            dot.classList.remove('show');
+        }
+    }
+
+    // ---- Toggle tracking button handler ----
+    function toggleTracking() {
+        if (pollingIv) {
+            // Currently tracking — stop
+            clearInterval(pollingIv);
+            pollingIv = null;
+            manualTracking = false;
+            setTrackingUI(false);
+            log('$ ⏹ تم إيقاف متابعة السجلات.');
+        } else {
+            // Start tracking
+            manualTracking = true;
+            log('$ جاري الاتصال بنظام مراقبة السجلات...');
+            attachToLogs();
+        }
+    }
+
+    // ---- Clear terminal console ----
+    function clearTerminal() {
+        terminal.innerHTML = '';
+        lastLogs = []; // reset so next poll shows fresh lines
+        log('$ تم مسح السجلات. 🗑');
+    }
+
+    function attachToLogs() {
+        if (pollingIv) clearInterval(pollingIv);
+
+        setTrackingUI(true);
+        log('$ تم التوصيل بنظام مراقبة السجلات 📡');
+
+        async function fetchLogs() {
+            try {
+                const res = await fetch('/logs');
+                const d = await res.json();
+                if (d.logs) {
+                    // Find only new logs since last poll
+                    const newLogs = d.logs.filter(line => !lastLogs.includes(line));
+                    newLogs.forEach(line => {
+                        log(line);
+                        // Auto-finish detection (manual run)
+                        if (line.includes('✅ [MANUAL] العملية اكتملت بنجاح') || line.includes('❌ [MANUAL] حدث خطأ')) {
+                            finish(line.includes('✅'));
+                        }
+                        // Scheduler finish detection
+                        if (line.includes('✅ [SCHEDULER] Upload completed') || line.includes('❌ [SCHEDULER]')) {
+                            setTrackingUI(false);
+                            // Don't stop polling — keep watching
+                        }
+                    });
+                    lastLogs = d.logs;
+                }
+            } catch(e) {
+                console.error("Log fetch failed", e);
+                log('[!] تعذّر الاتصال بالخادم. إعادة المحاولة...');
+            }
+        }
+
+        // Fetch immediately, then every 2.5 seconds for snappy updates
+        fetchLogs();
+        pollingIv = setInterval(fetchLogs, 2500);
+    }
+
+    function finish(ok) {
+        // Only stop polling if user did NOT manually click Track
+        if (!manualTracking) {
+            if (pollingIv) { clearInterval(pollingIv); pollingIv = null; }
+            setTrackingUI(false);
+        }
+        clearInterval(timerIv);
+
+        if (ok) {
+            vidCount++;
+            localStorage.setItem('mpv2_vidCount', vidCount);
+            document.getElementById('sVids').textContent = vidCount;
+            badge.className = 'status-badge done';
+            badge.textContent = '✅ اكتملت بنجاح';
+            showSubtitle('تم إنشاء الفيديو بنجاح وهو جاهز للنشر على يوتيوب 🎉');
+            document.getElementById('watchBtn').classList.add('show');
+            refreshDashboard();
+        } else {
+            badge.className = 'status-badge idle';
+            badge.textContent = '⚪ جاهز';
+        }
+
+        const inf = document.getElementById('infiniteMode').checked;
+        if (inf) {
+            log('[Infinite] جاري التحضير للفيديو التالي في 5 ثوانٍ...');
+            setTimeout(startGen, 5000);
+        } else {
+            startBtn.classList.remove('generating');
+            startBtn.textContent = '🚀 بدء التوليد التلقائي';
+            prog.classList.remove('show');
+            log('$ تم إنهاء الجلسة.');
+        }
+    }
+</script>
+</body>
+</html>
